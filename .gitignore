@@ -1,2 +1,5 @@
 # Binarios compilados
 *.exe
+
+# Dependencias
+node_modules/
