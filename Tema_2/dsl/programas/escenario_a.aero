@@ -1,0 +1,44 @@
+# Escenario A: patrulla con evasion de obstaculos y control de bateria
+mision patrulla_segura
+
+    # Requisito: declarar umbrales y destinos con definir
+    definir umbral_obstaculo = 3.5 m
+    definir umbral_bateria_critica = 18 %
+    definir altitud_crucero = 6 m
+    definir altitud_evasion = 9 m
+    definir paso_avance = 2 m
+    definir limite_patrulla = 12 m
+    definir avance = 0 m
+    definir mision_activa = verdadero
+
+    armar_motores()
+    despegar(10 m)
+
+    # Requisito: consultar la bateria en cada ciclo de la mision
+    mientras mision_activa hacer
+
+        # 1) Bateria critica: abortar ruta, retornar y registrar el evento
+        si leer_bateria() < umbral_bateria_critica entonces
+            activar_retorno_base()
+            registrar_evento("Bateria critica: se aborta la ruta")
+            mision_activa = falso
+        # 2) Obstaculo: suspender avance, ascender (evasion) y reevaluar
+        sino_si distancia_obstaculo() < umbral_obstaculo entonces
+            mover_a(avance, 0 m, altitud_evasion)
+        # 3) Avance normal: ruta de patrulla que cambia en cada ciclo
+        sino
+            mover_a(avance, 0 m, altitud_crucero)
+            avance = avance + paso_avance
+            # Reinicia la patrulla al alcanzar el limite
+            si limite_patrulla < avance entonces
+                avance = 0 m
+            fin_si
+        fin_si
+
+    fin_mientras
+
+    # El bucle termina al detectar bateria critica (rama 1)
+    # Cierre seguro del ciclo de vuelo
+    aterrizar_seguro()
+    desarmar_motores()
+fin_mision

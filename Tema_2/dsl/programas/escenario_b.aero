@@ -1,0 +1,66 @@
+# Escenario B: entrega de carga con verificacion previa y plan alternativo
+mision entrega_segura
+
+    # Requisito: declarar umbrales y destinos con definir
+    definir umbral_bateria_minima = 30 %
+    definir umbral_bateria_margen = 20 %
+    definir despeje_minimo = 2 m
+    definir umbral_obstaculo = 3.5 m
+    definir destino_x = 10 m
+    definir destino_y = 5 m
+    definir altitud_objetivo = 8 m
+    definir control2_x = 14 m
+    definir control2_y = 8 m
+    definir espera_x = 0 m
+    definir espera_y = 0 m
+    definir altitud_retorno = 8 m
+    definir intentos_maximos = 3
+    definir intentos = 0
+    definir ruta_segura = falso
+    definir mision_activa = verdadero
+
+    # Requisito: verificar condiciones iniciales ANTES de despegar
+    si leer_bateria() < umbral_bateria_minima entonces
+        registrar_evento("No se despega: bateria insuficiente")
+    sino_si distancia_obstaculo() < despeje_minimo entonces
+        registrar_evento("No se despega: despeje minimo insuficiente")
+    sino
+        # Condiciones iniciales seguras: armar y despegar
+        armar_motores()
+        despegar(altitud_objetivo)
+
+        # Aproximacion al primer punto de control
+        mover_a(destino_x, destino_y, altitud_objetivo)
+
+        # Requisito: reevaluar seguridad durante la aproximacion;
+        # se repite la verificacion para ver si la condicion persiste
+        mientras mision_activa y (intentos < intentos_maximos) hacer
+            si leer_bateria() < umbral_bateria_margen entonces
+                intentos = intentos + 1
+                registrar_evento("Verificacion: margen de bateria insuficiente")
+            sino_si distancia_obstaculo() < umbral_obstaculo entonces
+                intentos = intentos + 1
+                registrar_evento("Verificacion: ruta bloqueada")
+            sino
+                # Condiciones seguras: se detiene la verificacion
+                ruta_segura = verdadero
+                intentos = intentos_maximos
+            fin_si
+        fin_mientras
+
+        # Requisito: si todo esta seguro, liberar carga y seguir al 2do punto
+        si ruta_segura entonces
+            liberar_carga()
+            mover_a(control2_x, control2_y, altitud_objetivo)
+            aterrizar_seguro()
+        sino
+            # Requisito: condicion adversa persistente -> plan alternativo
+            registrar_evento("Condicion adversa persistente: plan alternativo")
+            activar_retorno_base()
+            mover_a(espera_x, espera_y, altitud_retorno)
+            aterrizar_seguro()
+        fin_si
+        # Los motores se desarman tanto al completar la entrega como en el plan alternativo
+        desarmar_motores()
+    fin_si
+fin_mision
